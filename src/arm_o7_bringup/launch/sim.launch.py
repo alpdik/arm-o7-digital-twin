@@ -6,7 +6,7 @@ from launch.actions import (
     IncludeLaunchDescription,
     RegisterEventHandler,
 )
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
@@ -20,6 +20,7 @@ def generate_launch_description() -> LaunchDescription:
     world_name = LaunchConfiguration("world_name")
     entity_name = LaunchConfiguration("entity_name")
     start_moveit = LaunchConfiguration("start_moveit")
+    scope_mode = LaunchConfiguration("scope_mode")
     start_twin = LaunchConfiguration("start_twin")
     hand_mount_xyz = LaunchConfiguration("hand_mount_xyz")
     hand_mount_rpy = LaunchConfiguration("hand_mount_rpy")
@@ -128,6 +129,7 @@ def generate_launch_description() -> LaunchDescription:
         ),
         condition=IfCondition(start_moveit),
         launch_arguments={
+            "scope_mode": scope_mode,
             "namespace": "sim",
             "use_sim_time": use_sim_time,
             "hand_mount_xyz": hand_mount_xyz,
@@ -148,6 +150,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("world_name", default_value="arm_lab"),
             DeclareLaunchArgument("entity_name", default_value="arm_o7"),
             DeclareLaunchArgument("start_moveit", default_value="true"),
+            DeclareLaunchArgument("scope_mode", default_value="false"),
             DeclareLaunchArgument("start_twin", default_value="true"),
             DeclareLaunchArgument(
                 "hand_mount_xyz",
@@ -170,7 +173,13 @@ def generate_launch_description() -> LaunchDescription:
             ),
             RegisterEventHandler(OnProcessExit(target_action=arm_spawner, on_exit=[hand_spawner])),
             RegisterEventHandler(
-                OnProcessExit(target_action=hand_spawner, on_exit=[thumb_coupling_spawner])
+                OnProcessExit(target_action=hand_spawner, on_exit=[thumb_coupling_spawner]),
+                condition=UnlessCondition(scope_mode),
+            ),
+            # The scope profile owns all five thumb joints in hand_controller.
+            RegisterEventHandler(
+                OnProcessExit(target_action=hand_spawner, on_exit=[moveit]),
+                condition=IfCondition(scope_mode),
             ),
             RegisterEventHandler(
                 OnProcessExit(

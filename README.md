@@ -4,6 +4,10 @@ This workspace combines the user-supplied six-axis ARM1.5 model with the **right
 
 This delivery includes a working simulation/planning foundation and a fail-closed digital-twin command arbiter. Because the physical arm driver was not included in the archive, command output to the real robot is disabled by default. The right/left O7 choice must also be confirmed; right O7 was assumed from the photograph.
 
+## Bronchoscopy demo
+
+Run `bash bronchoscopy/run.sh demo` from the repository root for a single-terminal Gazebo session with the scope, airway bench and simulated thumb input. See the [bronchoscopy guide](bronchoscopy/README.md) for dependencies, optional RViz and the ESP32 joystick.
+
 ## Included
 
 - 6 ARM + 7 independent O7 actuators; 10 mechanically linked O7 joints use `mimic`

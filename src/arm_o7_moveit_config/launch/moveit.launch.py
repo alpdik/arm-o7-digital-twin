@@ -43,12 +43,15 @@ def _launch_setup(context):
         .to_moveit_configs()
     )
 
+    options = {"use_sim_time": use_sim_time}
+    if LaunchConfiguration("scope_mode").perform(context).lower() == "true":
+        options["allow_trajectory_execution"] = False
     move_group = Node(
         package="moveit_ros_move_group",
         executable="move_group",
         namespace=namespace,
         output="screen",
-        parameters=[moveit_config.to_dict(), {"use_sim_time": use_sim_time}],
+        parameters=[moveit_config.to_dict(), options],
     )
     rviz = Node(
         package="rviz2",
@@ -79,6 +82,7 @@ def _launch_setup(context):
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
+            DeclareLaunchArgument("scope_mode", default_value="false"),
             DeclareLaunchArgument("namespace", default_value="sim"),
             DeclareLaunchArgument("use_sim_time", default_value="true"),
             DeclareLaunchArgument("hand_mount_xyz", default_value="0 0 0"),
