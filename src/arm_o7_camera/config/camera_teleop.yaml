@@ -1,0 +1,75 @@
+camera_wrist_tracker:
+  ros__parameters:
+    device: /dev/video0
+    width: 640
+    height: 480
+    # hand: only the hand needs to be in view (camera looking across the desk).
+    # pose: upper body in view; also gives 3D shoulder/elbow/wrist for the
+    # relative/absolute modes. Models are fetched by scripts/setup_camera_teleop.sh.
+    detector: hand
+    hand_model: ~/.cache/arm_o7_camera/hand_landmarker.task
+    model: ~/.cache/arm_o7_camera/pose_landmarker_full.task  # pose: lite/full/heavy
+    arm_side: right        # the operator's arm that drives the robot
+    min_visibility: 0.5    # pose visibility / hand score below this = lost, the arm holds
+    image_rate_hz: 10.0    # RViz preview
+    image_scale: 0.5
+    window_scale: 1.5      # size of the camera window (camera_window:=true)
+
+camera_arm_teleop:
+  ros__parameters:
+    robot_description_topic: /sim/robot_description
+    joint_states_topic: /sim/joint_states
+    base_link: world
+    tip_link: arm_flange   # the robot "wrist" that follows the operator's wrist
+    tcp_offset: [0.0, 0.0, 0.0]
+    rate_hz: 20.0
+
+    # screen (default): a rectangle in the camera image is the robot's border.
+    #   Wrist at the image center -> robot at center_pose, top edge -> highest,
+    #   left/right edges -> furthest swing. Works with either detector.
+    # relative: clutch; the TCP moves by your hand's 3D displacement (pose only).
+    # absolute: your wrist position relative to your shoulder (pose only).
+    mode: screen
+    center_pose: [0.0, -0.2, -1.2, 0.0, -0.6, 0.0]  # = the panel's center pose
+    screen_margin: 0.12            # image border left unused (the drawn rectangle)
+    screen_azimuth_deg: 55.0       # left/right swing at the rectangle's edges
+    screen_elevation_up_deg: 25.0  # raise at the top edge
+    screen_elevation_down_deg: 25.0
+    # --- relative / absolute modes only ---
+    # Size adaptation. With auto_scale the motion is multiplied by
+    # robot_reach / your_arm_length (both measured), then by gain. gain > 1
+    # moves the robot further than your hand; the panel slider sets it live.
+    auto_scale: true
+    fixed_scale: 1.0
+    gain: 1.0              # the camera window's border box shows the effect
+    # Gains per operator axis (forward/back, left/right, up/down). Forward is
+    # the webcam's depth axis and the noisiest one.
+    axis_gains: [0.7, 1.0, 1.0]
+    # Robot world direction that counts as "operator forward" (deg about z).
+    # 90 = +y, the side the arm pitches toward with negative arm_joint_2.
+    forward_yaw_deg: 90.0
+
+    # Safety envelope for the TCP target (world frame, m). Shown in RViz.
+    workspace_min: [-0.5, -0.5, 0.10]
+    workspace_max: [0.5, 0.5, 0.75]
+    max_reach_fraction: 0.9  # of the shoulder->TCP reach (0.54 m) = 0.48 m
+    min_reach: 0.37          # m; elbow/wrist limits cannot fold the arm closer (0.354)
+    min_radius: 0.15         # keep out of the column above the base (joint 1 flips there)
+
+    # One Euro filter on the wrist: lower min_cutoff = calmer at rest,
+    # higher beta = less lag on fast moves.
+    filter_min_cutoff: 0.8
+    filter_beta: 2.0
+
+    hold_orientation: true   # keep the hand orientation from when the clutch engaged
+    rotation_weight: 0.5
+    # Every hand link (open O7, from the URDF) must stay floor_margin above
+    # floor_z. MoveIt's planning scene has no ground, so this is the floor guard.
+    floor_z: 0.0
+    floor_margin: 0.04
+    check_collisions: true   # MoveIt self-collision check on every new target
+    validity_service: /sim/check_state_validity
+    planning_group: arm
+    tracking_timeout_sec: 0.3
+    engage_timeout_sec: 0.3
+    reanchor_after_sec: 0.5

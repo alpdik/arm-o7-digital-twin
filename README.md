@@ -27,6 +27,10 @@ This delivery includes a working simulation/planning foundation and a fail-close
 | `arm_o7_twin` | Sim/real command arbiter, SHADOW mirroring, and safety interlocks |
 | `arm_o7_linkerhand_adapter` | Adapter between the official O7 ROS 2 SDK topics and the canonical hand interface |
 | `arm_o7_glove` | Drive the O7 hand in simulation with a 5DT data glove and forward to the real Ti5 hand |
+| `arm_o7_camera` | Drive the arm in 3D from the operator's wrist with a webcam + MediaPipe (the glove keeps driving the hand) |
+| `arm_o7_depth` | ASUS Xtion Pro Live depth camera (point cloud in RViz) and red bronchoscope tracking |
+| `arm_o7_spin` | Bronchoscope teleop panel: SensorTag spin, camera distance, glove fingers, and ESP32 joystick thumb |
+| `arm_o7_forecast_viz` | Show glove GRU/LSTM forecasts in RViz (test-set replay or live) |
 
 ## Initial setup
 
@@ -54,6 +58,13 @@ Terminal 2 — spawn the robot, start controllers in order, and launch MoveIt/RV
 ```bash
 cd ~/arm_o7_digital_twin
 bash scripts/terminal2_robot.sh
+```
+
+Without Gazebo, RViz only (mock hardware, one terminal; same controllers, arbiter, and MoveIt):
+
+```bash
+cd ~/arm_o7_digital_twin
+bash scripts/rviz_sim.sh
 ```
 
 Simulation validation motion:
@@ -98,6 +109,34 @@ ros2 launch arm_o7_glove glove_teleop.launch.py
 ```
 
 In the window that opens, first calibrate the glove with **Calibrate glove** (open hand, then fist); this is required at every startup. **ON** then drives the simulated hand with the glove. If **Also move the REAL Ti5 hand** is checked, the real Ti5 hand also follows the glove. Device permissions, the required udev rule, mapping, and safety details are in [src/arm_o7_glove/README.md](src/arm_o7_glove/README.md).
+
+## Bronchoscope control (SensorTag + camera + glove + joystick)
+
+Drive the robot from the 3D-printed bronchoscope model with one panel (includes the Gazebo-free RViz sim, one command):
+
+```bash
+cd ~/arm_o7_digital_twin
+bash scripts/spin_teleop.sh
+```
+
+| Input | Drives | Notes |
+|---|---|---|
+| TI CC2650 SensorTag spin (on the bronchoscope) | `arm_joint_5` (second-from-last motor) | The hand swings in the XY plane at the wrist; the palm stays vertical |
+| Red bronchoscope distance from the Xtion (z) | `arm_joint_3` (third motor from the bottom) | The hand tilts up/down |
+| 5DT glove | index to little finger | **Calibrate glove** is required at every startup |
+| ESP32 joystick (`UP`/`CENTER`/`DOWN`) | thumb | Up = fully up, center = middle, down = fully down |
+
+**ON** moves the arm to the handshake pose `(0, -0.9, -0.671, -π/2, j5, -π/2)`: forearm level, palm vertical (parallel to z) facing -x, thumb up. Each input holds its joint when its data stops.
+
+Usage: press the SensorTag power button (the green LED blinks), then in the panel **Calibrate glove**, hold the scope straight and click **Zero spin**, hold it at the neutral distance and click **Zero distance**, then **ON**. Directions are set with the **invert** boxes, sensitivity with the gain sliders. Options: `fake:=true` (synthetic spin instead of the SensorTag), `glove:=false`, `joystick:=false`, `depth:=false`, `real_hand:=true`.
+
+Hardware notes:
+
+- The SensorTag is reached through BlueZ D-Bus (no extra packages). Over remote desktop, GNOME Settings saying "No Bluetooth Found" is expected (the rfkill permission goes to the local session); the adapter works. Stock firmware is limited to 10 Hz and ±250°/s.
+- The udev rule for the ESP32 and the glove is in `src/arm_o7_glove/udev/99-arm-o7-glove-hand.rules` (`/dev/esp32_joystick`).
+- Red detection uses red excess (r - max(g, b)) instead of saturation, so dark red clothing in the Xtion's dim image is not picked up.
+
+Details: [src/arm_o7_spin/README.md](src/arm_o7_spin/README.md), [src/arm_o7_depth/README.md](src/arm_o7_depth/README.md).
 
 ## Design boundary: simulation and real hardware
 

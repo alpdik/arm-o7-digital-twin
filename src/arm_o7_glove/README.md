@@ -47,6 +47,13 @@ A window opens:
 
 If the arbiter trips (shown under "arbiter"), click OFF and then ON to clear it.
 
+## Camera arm
+
+`ros2 launch arm_o7_camera camera_teleop.launch.py` starts this same panel with
+`arm_from_camera:=true`. It adds an arm clutch (space bar), a start-pose button
+and a motion-scale slider, and the panel stays the only owner of the arbiter's
+deadman. Don't also run `glove_teleop.launch.py`. See `src/arm_o7_camera/README.md`.
+
 ## Safety
 
 - The bridge sends nothing unless the panel's enable, the arbiter's `SIM_ONLY`

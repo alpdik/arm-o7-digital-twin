@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- One O7 right hand on its own root, every link and joint prefixed, so several
+     copies (truth / GRU / LSTM / persistence) can share one TF tree. -->
+<robot name="o7_forecast_hand" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default="" />
+  <xacro:include filename="$(find arm_o7_description)/urdf/o7_right.macro.xacro" />
+  <link name="$(arg prefix)base" />
+  <xacro:linkerhand_o7_right parent="$(arg prefix)base" prefix="$(arg prefix)" />
+</robot>

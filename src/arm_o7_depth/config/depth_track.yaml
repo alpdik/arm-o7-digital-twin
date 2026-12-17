@@ -1,0 +1,18 @@
+red_tracker:
+  ros__parameters:
+    min_chroma: 70         # r - max(g, b); raise if other red things get picked
+    min_ratio: 2.0         # r > ratio * max(g, b)
+    min_area_px: 60        # at half resolution
+    smoothing: 0.35        # 0..1, higher = snappier, noisier
+
+depth_teleop:
+  ros__parameters:
+    joint: "arm_joint_3"   # third motor from the bottom
+    axis: "z"              # z = distance from the camera; y = up/down; x = left/right
+    gain: 3.0              # rad per metre (1.7 deg per cm)
+    invert: false
+    joint_lower: -1.25
+    joint_upper: 1.25
+    max_step: 0.03
+    point_time: 0.05
+    deadband_m: 0.005
